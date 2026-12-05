@@ -1,473 +1,174 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Industrial IoT Analytics Dashboard</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>Industrial Equipment Performance & Downtime Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: Arial, sans-serif;
-      background: #0b1120;
-      color: #e5e7eb;
-    }
-
-    header {
-      padding: 25px 5%;
-      background: #111c32;
-      border-bottom: 1px solid #26344d;
-    }
-
-    header h1 {
-      font-size: 25px;
-      color: #60a5fa;
-    }
-
-    header p {
-      color: #9ca3af;
-      margin-top: 8px;
-    }
-
-    main {
-      padding: 30px 5%;
-    }
-
-    .section-title {
-      margin: 30px 0 16px;
-      font-size: 19px;
-    }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 18px;
-    }
-
-    .card, .panel {
-      background: #152238;
-      padding: 22px;
-      border: 1px solid #263b58;
-      border-radius: 12px;
-    }
-
-    .card p {
-      color: #9ca3af;
-      font-size: 14px;
-    }
-
-    .card h2 {
-      font-size: 30px;
-      margin-top: 13px;
-      color: #60a5fa;
-    }
-
-    .warning h2 {
-      color: #f87171;
-    }
-
-    .healthy h2 {
-      color: #34d399;
-    }
-
-    .charts {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-    }
-
-    .chart-container {
-      height: 300px;
-      margin-top: 15px;
-    }
-
-    .panel h3 {
-      font-size: 16px;
-    }
-
-    .table-controls {
-      margin: 15px 0;
-    }
-
-    input {
-      width: 100%;
-      max-width: 350px;
-      padding: 12px;
-      border-radius: 7px;
-      border: 1px solid #34445e;
-      background: #0b1120;
-      color: white;
-    }
-
-    .table-wrapper {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 600px;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 14px;
-      border-bottom: 1px solid #263b58;
-      font-size: 14px;
-    }
-
-    th {
-      color: #60a5fa;
-      background: #1b2a42;
-    }
-
-    .status {
-      padding: 5px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-    }
-
-    .healthy-status {
-      color: #34d399;
-      background: #064e3b;
-    }
-
-    .warning-status {
-      color: #fca5a5;
-      background: #7f1d1d;
-    }
-
-    #message {
-      color: #fbbf24;
-      margin: 15px 0;
-    }
-
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #64748b;
-      margin-top: 30px;
-    }
-
-    @media(max-width: 600px) {
-      header h1 {
-        font-size: 20px;
-      }
-
-      main {
-        padding: 20px 4%;
-      }
-    }
+    :root{--bg:#0b1120;--panel:#121c2e;--panel2:#17243a;--line:#26364f;--text:#e8eef8;--muted:#91a2bb;--blue:#5da9ff;--cyan:#43d5d0;--orange:#ffb45e;--red:#ff6b78;--green:#4bd4a0}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#14233c 0,#0b1120 42%);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    .wrap{max-width:1440px;margin:auto;padding:28px 26px 50px}.top{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:24px}
+    .eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase}.title{font-size:clamp(24px,3vw,36px);line-height:1.15;margin:7px 0}.sub{color:var(--muted);margin:8px 0 0}
+    .pill{border:1px solid #2b4565;background:#14243a;color:#b8d8ff;padding:9px 13px;border-radius:999px;font-size:12px;white-space:nowrap}
+    .status{margin:0 0 18px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;color:var(--muted);background:#101a2b;font-size:13px}
+    .status.error{border-color:#85404b;color:#ffc0c6}.section{font-size:17px;margin:27px 0 13px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+    .kpi,.card{background:linear-gradient(145deg,rgba(23,36,58,.97),rgba(16,26,43,.98));border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 30px #0002}
+    .kpi{padding:17px 18px}.kpi .label{font-size:12px;color:var(--muted)}.kpi .value{font-size:27px;font-weight:750;margin:7px 0 2px}.kpi .hint{font-size:11px;color:#8194af}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.card{padding:17px 18px;min-width:0}.card.wide{grid-column:1/-1}
+    .cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}.card h3{font-size:15px;margin:0}.card p{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .chartbox{height:290px;position:relative}.chartbox.tall{height:350px}.chartbox canvas{width:100%!important;height:100%!important}
+    .heat-wrap{overflow:auto}.heat{display:grid;gap:3px;min-width:650px}.heatcell{min-height:42px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#f4f7fc}.heatlabel{font-size:10px;color:var(--muted);display:flex;align-items:center;justify-content:center;min-height:42px;overflow:hidden}
+    .legend{font-size:11px;color:var(--muted);margin-top:10px}.matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mcell{padding:22px 12px;text-align:center;border-radius:10px;background:#1b3048;border:1px solid #2d4664}.mcell strong{display:block;font-size:27px}.mcell span{font-size:11px;color:#b5c3d7}.mcell.good{background:#123b3a}.mcell.warn{background:#4a2933}
+    .tablewrap{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:10px 12px;text-align:right;border-bottom:1px solid #26364b;white-space:nowrap}th{position:sticky;top:0;background:#1a2a42;color:#b9cbe2}td:first-child,th:first-child{text-align:left}
+    input{background:#0e192a;color:var(--text);border:1px solid #334964;border-radius:8px;padding:9px 11px;outline:none}.tabletools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+    .tag{display:inline-block;padding:3px 8px;border-radius:99px;font-size:10px}.tag.warn{background:#4b2b32;color:#ffb6bd}.tag.normal{background:#153b36;color:#9af0d1}
+    .foot{color:#71839d;font-size:11px;margin-top:22px;line-height:1.7}.muted{color:var(--muted)}
+    @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}.top{align-items:flex-start;flex-direction:column}}
+    @media(max-width:520px){.wrap{padding:20px 13px}.kpis{grid-template-columns:1fr 1fr}.kpi{padding:13px}.kpi .value{font-size:22px}.chartbox{height:260px}}
   </style>
 </head>
-
 <body>
-
-<header>
-  <h1>Industrial IoT Analytics Dashboard</h1>
-  <p>Equipment Performance Monitoring & Predictive Maintenance</p>
-</header>
-
-<main>
-
-  <h2 class="section-title">Equipment Overview</h2>
-
-  <div class="cards">
-    <div class="card">
-      <p>Total Engines</p>
-      <h2 id="totalEngines">--</h2>
+<div class="wrap">
+  <header class="top">
+    <div><div class="eyebrow">Industrial IoT · Unit 4 Analytics Dashboard</div>
+      <h1 class="title">Equipment Performance & Downtime Analytics</h1>
+      <p class="sub">Predictive maintenance insights using NASA C-MAPSS FD001 turbofan degradation data</p>
     </div>
+    <div class="pill">● MODEL ANALYTICS · FD001</div>
+  </header>
+  <div id="status" class="status">Loading project data…</div>
 
-    <div class="card healthy">
-      <p>Healthy Engines</p>
-      <h2 id="healthyEngines">--</h2>
-    </div>
+  <h2 class="section">Model performance · Validation results</h2>
+  <section class="kpis">
+    <div class="kpi"><div class="label">Mean Absolute Error</div><div class="value" id="mae">—</div><div class="hint">Average RUL prediction error · cycles</div></div>
+    <div class="kpi"><div class="label">Root Mean Squared Error</div><div class="value" id="rmse">—</div><div class="hint">Penalizes larger prediction errors · cycles</div></div>
+    <div class="kpi"><div class="label">R² Score</div><div class="value" id="r2">—</div><div class="hint">Explained variance in RUL prediction</div></div>
+    <div class="kpi"><div class="label">Warning Classification Accuracy</div><div class="value" id="accuracy">—</div><div class="hint">Validation classification performance</div></div>
+    <div class="kpi"><div class="label">Precision</div><div class="value" id="precision">—</div><div class="hint">Warning predictions that were correct</div></div>
+    <div class="kpi"><div class="label">Recall</div><div class="value" id="recall">—</div><div class="hint">Actual warnings detected</div></div>
+    <div class="kpi"><div class="label">F1 Score</div><div class="value" id="f1">—</div><div class="hint">Precision / recall balance</div></div>
+    <div class="kpi"><div class="label">Engines in life-cycle sample</div><div class="value" id="engineCount">—</div><div class="hint">Engine IDs represented in FD001 life data</div></div>
+  </section>
 
-    <div class="card warning">
-      <p>Warning Engines</p>
-      <h2 id="warningEngines">--</h2>
-    </div>
+  <h2 class="section">Equipment behaviour & predictive insights</h2>
+  <section class="grid">
+    <article class="card"><div class="cardhead"><div><h3>1. Engine Operating Life</h3><p>Observed operating cycles for each training engine</p></div></div><div class="chartbox"><canvas id="lifeChart"></canvas></div></article>
+    <article class="card"><div class="cardhead"><div><h3>2. Sensor Time-Series Pattern Analysis</h3><p>Sensor readings across cycles · Engine 1</p></div></div><div class="chartbox"><canvas id="sensorChart"></canvas></div></article>
+    <article class="card wide"><div class="cardhead"><div><h3>3. Sensor Correlation Heatmap</h3><p>Pearson correlation values; blank cells indicate unavailable / undefined correlation</p></div></div><div class="heat-wrap"><div id="heatmap" class="heat"></div></div><div class="legend">Correlation scale: −1 (negative) to +1 (positive). NaN values are shown as unavailable.</div></article>
+    <article class="card"><div class="cardhead"><div><h3>4. Actual vs Predicted Remaining Useful Life</h3><p>Validation predictions · closer to the diagonal means better agreement</p></div></div><div class="chartbox"><canvas id="rulChart"></canvas></div></article>
+    <article class="card"><div class="cardhead"><div><h3>5. Equipment Failure Warning Confusion Matrix</h3><p>Validation classification · actual rows, predicted columns</p></div></div><div class="matrix" id="confusion"></div><div class="legend">Normal = RUL above 30 cycles · Warning = RUL at or below 30 cycles</div></article>
+    <article class="card wide"><div class="cardhead"><div><h3>6. Top 15 Feature Importance</h3><p>Relative contribution of model features in the Random Forest classifier</p></div></div><div class="chartbox tall"><canvas id="featureChart"></canvas></div></article>
+  </section>
 
-    <div class="card">
-      <p>Average Predicted RUL</p>
-      <h2 id="averageRUL">--</h2>
-    </div>
-  </div>
+  <h2 class="section">Engine-level prediction records</h2>
+  <article class="card">
+    <div class="cardhead"><div><h3>RUL prediction table</h3><p>Records loaded from industrial_iot_fd001_predictions.csv</p></div></div>
+    <div class="tabletools"><span class="muted" id="recordCount">Loading records…</span><input id="search" type="search" placeholder="Search engine ID…" aria-label="Search engine ID"></div>
+    <div class="tablewrap"><table><thead><tr><th>Engine ID</th><th>Actual RUL</th><th>Predicted RUL</th><th>Actual status</th><th>Predicted status</th><th>Absolute error</th></tr></thead><tbody id="records"><tr><td colspan="6">Loading…</td></tr></tbody></table></div>
+  </article>
 
-  <h2 class="section-title">Predictive Analytics</h2>
-
-  <div class="charts">
-    <div class="panel">
-      <h3>Actual vs Predicted RUL</h3>
-      <div class="chart-container">
-        <canvas id="rulChart"></canvas>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>Engine Warning Distribution</h3>
-      <div class="chart-container">
-        <canvas id="warningChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <h2 class="section-title">Engine Performance Analysis</h2>
-
-  <div class="panel">
-    <h3>Engine-wise RUL Comparison</h3>
-    <div class="chart-container">
-      <canvas id="engineChart"></canvas>
-    </div>
-  </div>
-
-  <h2 class="section-title">Engine Records</h2>
-
-  <div class="panel">
-    <div class="table-controls">
-      <input
-        type="text"
-        id="searchInput"
-        placeholder="Search engine ID..."
-      >
-    </div>
-
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Engine ID</th>
-            <th>Actual RUL</th>
-            <th>Predicted RUL</th>
-            <th>Actual Status</th>
-            <th>Predicted Status</th>
-          </tr>
-        </thead>
-        <tbody id="engineTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <p id="message">Loading prediction data...</p>
-
-</main>
-
-<footer>
-  Industrial IoT Analytics | Predictive Maintenance Project
-  <br><br>
-  Data Source: NASA C-MAPSS FD001 prediction results
-</footer>
-
+  <p class="foot">Dataset note: NASA C-MAPSS FD001 is a simulated turbofan engine degradation dataset. Remaining Useful Life (RUL) is used as a predictive-maintenance indicator; this dataset does not directly measure real factory downtime hours. Validation metrics above are separate from official test-set evaluation. Sensor trends shown are for the sample engine supplied in the exported analysis data.</p>
+</div>
 <script>
-  const CSV_FILE = "industrial_iot_fd001_predictions.csv";
-
-  let engineData = [];
-
-  function number(value) {
-    return Number(value);
-  }
-
-  function status(value) {
-    return number(value) === 1 ? "Warning" : "Healthy";
-  }
-
-  async function loadDashboard() {
-    try {
-      const response = await fetch(CSV_FILE);
-
-      if (!response.ok) {
-        throw new Error("CSV file could not be loaded.");
-      }
-
-      const csvText = await response.text();
-
-      const parsed = Papa.parse(csvText, {
-        header: true,
-        skipEmptyLines: true,
-        dynamicTyping: true
-      });
-
-      engineData = parsed.data.filter(row =>
-        row.engine_id !== undefined &&
-        row.actual_RUL !== undefined &&
-        row.predicted_RUL !== undefined
-      );
-
-      if (!engineData.length) {
-        throw new Error("No valid records found in CSV.");
-      }
-
-      updateDashboard();
-
-      document.getElementById("message").textContent =
-        "Prediction data loaded successfully.";
-
-    } catch (error) {
-      document.getElementById("message").textContent =
-        "Error: " + error.message +
-        " Check that the CSV file is in the repository root.";
-    }
-  }
-
-  function updateDashboard() {
-    const total = engineData.length;
-
-    const healthy = engineData.filter(
-      row => number(row.predicted_warning) === 0
-    ).length;
-
-    const warning = total - healthy;
-
-    const averageRUL = engineData.reduce(
-      (sum, row) => sum + number(row.predicted_RUL), 0
-    ) / total;
-
-    document.getElementById("totalEngines").textContent = total;
-    document.getElementById("healthyEngines").textContent = healthy;
-    document.getElementById("warningEngines").textContent = warning;
-    document.getElementById("averageRUL").textContent =
-      averageRUL.toFixed(1) + " cycles";
-
-    createCharts();
-    renderTable(engineData);
-  }
-
-  function createCharts() {
-    const labels = engineData.map(row => "Engine " + row.engine_id);
-
-    new Chart(document.getElementById("rulChart"), {
-      type: "line",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "Actual RUL",
-            data: engineData.map(row => row.actual_RUL),
-            borderColor: "#34d399",
-            tension: 0.3
-          },
-          {
-            label: "Predicted RUL",
-            data: engineData.map(row => row.predicted_RUL),
-            borderColor: "#60a5fa",
-            tension: 0.3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: { ticks: { display: false } },
-          y: { title: { display: true, text: "RUL (cycles)" } }
-        }
-      }
+const palette = {blue:'#5da9ff',cyan:'#43d5d0',orange:'#ffb45e',red:'#ff6b78',green:'#4bd4a0',muted:'#91a2bb',grid:'#293b55'};
+Chart.defaults.color = palette.muted;
+Chart.defaults.borderColor = palette.grid;
+Chart.defaults.font.family = 'Inter, Segoe UI, Arial, sans-serif';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+const chartRefs = [];
+function makeChart(id, config){const c=new Chart(document.getElementById(id),config);chartRefs.push(c);return c;}
+function fmtPct(v){return (Number(v)*100).toFixed(1)+'%';}
+function setText(id,value){document.getElementById(id).textContent=value;}
+function finite(v){return Number.isFinite(Number(v))?Number(v):null;}
+function heatColor(v){
+  if(v===null || !Number.isFinite(v)) return '#263449';
+  const t=(v+1)/2;
+  const r=Math.round(235*(1-t)+48*t), g=Math.round(90*(1-t)+190*t), b=Math.round(105*(1-t)+220*t);
+  return `rgb(${r},${g},${b})`;
+}
+function drawHeatmap(obj){
+  const labels=obj.labels||[], matrix=obj.matrix||[], root=document.getElementById('heatmap');
+  root.style.gridTemplateColumns=`110px repeat(${labels.length}, minmax(42px,1fr))`;
+  root.innerHTML='';
+  const blank=document.createElement('div');root.appendChild(blank);
+  labels.forEach(l=>{const e=document.createElement('div');e.className='heatlabel';e.textContent=l;root.appendChild(e);});
+  labels.forEach((row,i)=>{
+    const lab=document.createElement('div');lab.className='heatlabel';lab.textContent=row;root.appendChild(lab);
+    (matrix[i]||[]).forEach((v,j)=>{
+      const n=finite(v),cell=document.createElement('div');cell.className='heatcell';
+      cell.style.background=heatColor(n);cell.textContent=n===null?'N/A':n.toFixed(2);
+      cell.title=`${row} × ${labels[j]}: ${n===null?'Not available':n.toFixed(4)}`;root.appendChild(cell);
     });
+  });
+}
+function drawConfusion(obj){
+  const m=obj.matrix||[], labels=obj.labels||['Normal','Warning'];
+  const cells=[{v:m[0]?.[0],label:`Actual ${labels[0]} · Predicted ${labels[0]}`,cls:'good'},
+               {v:m[0]?.[1],label:`Actual ${labels[0]} · Predicted ${labels[1]}`,cls:'warn'},
+               {v:m[1]?.[0],label:`Actual ${labels[1]} · Predicted ${labels[0]}`,cls:'warn'},
+               {v:m[1]?.[1],label:`Actual ${labels[1]} · Predicted ${labels[1]}`,cls:'good'}];
+  document.getElementById('confusion').innerHTML=cells.map(c=>`<div class="mcell ${c.cls}"><strong>${Number(c.v).toLocaleString()}</strong><span>${c.label}</span></div>`).join('');
+}
+function renderCharts(d){
+  const life=d.engine_life||{};
+  setText('engineCount',(life.labels||[]).length||'—');
+  makeChart('lifeChart',{type:'bar',data:{labels:life.labels||[],datasets:[{label:'Operating cycles',data:life.values||[],backgroundColor:'rgba(93,169,255,.72)',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Engine ID'},ticks:{maxTicksLimit:12}},y:{beginAtZero:true,title:{display:true,text:'Cycles'}}}}});
 
-    const actualWarnings = engineData.filter(
-      row => number(row.actual_warning) === 1
-    ).length;
+  const s=d.sensor_trends||{}, colors=[palette.blue,palette.cyan,palette.orange,palette.red];
+  const sensorEntries=Object.entries(s.sensors||{});
+  makeChart('sensorChart',{type:'line',data:{labels:s.cycles||[],datasets:sensorEntries.map(([name,values],i)=>({label:name,data:values,borderColor:colors[i%colors.length],backgroundColor:colors[i%colors.length],borderWidth:1.7,pointRadius:0,tension:.18}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'}},scales:{x:{title:{display:true,text:'Operating cycle'},ticks:{maxTicksLimit:10}},y:{title:{display:true,text:'Sensor reading'}}}}});
 
-    const actualHealthy = totalCount() - actualWarnings;
-
-    new Chart(document.getElementById("warningChart"), {
-      type: "doughnut",
-      data: {
-        labels: ["Healthy", "Warning"],
-        datasets: [{
-          data: [actualHealthy, actualWarnings],
-          backgroundColor: ["#34d399", "#f87171"]
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false
-      }
+  drawHeatmap(d.correlation||{});
+  const rul=d.rul_scatter||{}, points=(rul.actual||[]).map((x,i)=>({x:finite(x),y:finite((rul.predicted||[])[i])})).filter(p=>p.x!==null&&p.y!==null);
+  const maxVal=Math.max(1,...points.map(p=>Math.max(p.x,p.y)));
+  makeChart('rulChart',{type:'scatter',data:{datasets:[{label:'Predictions',data:points,backgroundColor:'rgba(93,169,255,.55)',pointRadius:2.5},{type:'line',label:'Ideal prediction',data:[{x:0,y:0},{x:maxVal,y:maxVal}],borderColor:palette.orange,borderDash:[6,5],pointRadius:0,borderWidth:1.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:{type:'linear',title:{display:true,text:'Actual RUL (cycles)'},min:0},y:{title:{display:true,text:'Predicted RUL (cycles)'},min:0}}}});
+  drawConfusion(d.confusion_matrix||{});
+  const fi=d.feature_importance||{};
+  makeChart('featureChart',{type:'bar',data:{labels:fi.labels||[],datasets:[{label:'Importance',data:fi.values||[],backgroundColor:'rgba(67,213,208,.78)',borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,title:{display:true,text:'Relative feature importance'}},y:{ticks:{font:{size:11}}}}}});
+}
+function renderMetrics(m){
+  setText('mae',Number(m.mae).toFixed(2)+' cycles');setText('rmse',Number(m.rmse).toFixed(2)+' cycles');
+  setText('r2',Number(m.r2).toFixed(3));setText('accuracy',fmtPct(m.accuracy));
+  setText('precision',fmtPct(m.precision));setText('recall',fmtPct(m.recall));setText('f1',fmtPct(m.f1));
+}
+let allRows=[];
+function renderRows(rows){
+  const body=document.getElementById('records');
+  document.getElementById('recordCount').textContent=`Showing ${rows.length} of ${allRows.length} records`;
+  if(!rows.length){body.innerHTML='<tr><td colspan="6">No matching records.</td></tr>';return;}
+  body.innerHTML=rows.map(r=>{
+    const id=r.engine_id??r.Engine_ID??r.engine??'—',actual=finite(r.actual_RUL),pred=finite(r.predicted_RUL);
+    const aw=String(r.actual_warning??'').toLowerCase(),pw=String(r.predicted_warning??'').toLowerCase();
+    const status=v=>['1','true','warning','yes'].includes(String(v).toLowerCase())?'Warning':'Normal';
+    return `<tr><td>${id}</td><td>${actual===null?'—':actual.toFixed(1)}</td><td>${pred===null?'—':pred.toFixed(1)}</td><td><span class="tag ${status(aw)==='Warning'?'warn':'normal'}">${status(aw)}</span></td><td><span class="tag ${status(pw)==='Warning'?'warn':'normal'}">${status(pw)}</span></td><td>${actual===null||pred===null?'—':Math.abs(actual-pred).toFixed(1)}</td></tr>`;
+  }).join('');
+}
+async function load(){
+  const status=document.getElementById('status');
+  try{
+    const [jsonResponse,csvResponse]=await Promise.all([
+      fetch('./industrial_iot_dashboard_data.json'),
+      fetch('./industrial_iot_fd001_predictions.csv')
+    ]);
+    if(!jsonResponse.ok) throw new Error('Could not load industrial_iot_dashboard_data.json (HTTP '+jsonResponse.status+'). Check that it is in the repository root.');
+    if(!csvResponse.ok) throw new Error('Could not load industrial_iot_fd001_predictions.csv (HTTP '+csvResponse.status+'). Check that it is in the repository root.');
+    const data=await jsonResponse.json();
+    const csvText=await csvResponse.text();
+    if(!data.metrics||!data.engine_life||!data.sensor_trends) throw new Error('The JSON file is missing one or more expected analysis sections.');
+    renderMetrics(data.metrics);renderCharts(data);
+    const parsed=Papa.parse(csvText,{header:true,skipEmptyLines:true,dynamicTyping:true});
+    if(parsed.errors.length) console.warn('CSV parsing warnings:',parsed.errors);
+    allRows=parsed.data||[];renderRows(allRows);
+    document.getElementById('search').addEventListener('input',e=>{
+      const q=e.target.value.trim().toLowerCase();
+      renderRows(allRows.filter(r=>String(r.engine_id??r.Engine_ID??'').toLowerCase().includes(q)));
     });
-
-    new Chart(document.getElementById("engineChart"), {
-      type: "bar",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "Actual RUL",
-            data: engineData.map(row => row.actual_RUL),
-            backgroundColor: "#34d399"
-          },
-          {
-            label: "Predicted RUL",
-            data: engineData.map(row => row.predicted_RUL),
-            backgroundColor: "#60a5fa"
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          x: { ticks: { display: false } },
-          y: { title: { display: true, text: "RUL (cycles)" } }
-        }
-      }
-    });
-  }
-
-  function totalCount() {
-    return engineData.length;
-  }
-
-  function renderTable(data) {
-    const table = document.getElementById("engineTable");
-
-    table.innerHTML = data.map(row => `
-      <tr>
-        <td>${row.engine_id}</td>
-        <td>${number(row.actual_RUL).toFixed(1)}</td>
-        <td>${number(row.predicted_RUL).toFixed(1)}</td>
-        <td>
-          <span class="status ${
-            number(row.actual_warning) === 1
-              ? "warning-status" : "healthy-status"
-          }">
-            ${status(row.actual_warning)}
-          </span>
-        </td>
-        <td>
-          <span class="status ${
-            number(row.predicted_warning) === 1
-              ? "warning-status" : "healthy-status"
-          }">
-            ${status(row.predicted_warning)}
-          </span>
-        </td>
-      </tr>
-    `).join("");
-  }
-
-  document.getElementById("searchInput").addEventListener(
-    "input", function() {
-      const query = this.value.trim();
-
-      const filtered = engineData.filter(row =>
-        String(row.engine_id).includes(query)
-      );
-
-      renderTable(filtered);
-    }
-  );
-
-  loadDashboard();
+    status.textContent=`Data loaded successfully · ${allRows.length} prediction records · Engine ${data.sensor_trends.engine_id} sensor sample`;
+  }catch(err){status.classList.add('error');status.textContent='Dashboard data error: '+err.message;console.error(err);}
+}
+load();
 </script>
-
 </body>
 </html>
