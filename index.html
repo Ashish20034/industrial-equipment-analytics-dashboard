@@ -1,0 +1,473 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Industrial IoT Analytics Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b1120;
+      color: #e5e7eb;
+    }
+
+    header {
+      padding: 25px 5%;
+      background: #111c32;
+      border-bottom: 1px solid #26344d;
+    }
+
+    header h1 {
+      font-size: 25px;
+      color: #60a5fa;
+    }
+
+    header p {
+      color: #9ca3af;
+      margin-top: 8px;
+    }
+
+    main {
+      padding: 30px 5%;
+    }
+
+    .section-title {
+      margin: 30px 0 16px;
+      font-size: 19px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 18px;
+    }
+
+    .card, .panel {
+      background: #152238;
+      padding: 22px;
+      border: 1px solid #263b58;
+      border-radius: 12px;
+    }
+
+    .card p {
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    .card h2 {
+      font-size: 30px;
+      margin-top: 13px;
+      color: #60a5fa;
+    }
+
+    .warning h2 {
+      color: #f87171;
+    }
+
+    .healthy h2 {
+      color: #34d399;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .chart-container {
+      height: 300px;
+      margin-top: 15px;
+    }
+
+    .panel h3 {
+      font-size: 16px;
+    }
+
+    .table-controls {
+      margin: 15px 0;
+    }
+
+    input {
+      width: 100%;
+      max-width: 350px;
+      padding: 12px;
+      border-radius: 7px;
+      border: 1px solid #34445e;
+      background: #0b1120;
+      color: white;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px;
+      border-bottom: 1px solid #263b58;
+      font-size: 14px;
+    }
+
+    th {
+      color: #60a5fa;
+      background: #1b2a42;
+    }
+
+    .status {
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    .healthy-status {
+      color: #34d399;
+      background: #064e3b;
+    }
+
+    .warning-status {
+      color: #fca5a5;
+      background: #7f1d1d;
+    }
+
+    #message {
+      color: #fbbf24;
+      margin: 15px 0;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #64748b;
+      margin-top: 30px;
+    }
+
+    @media(max-width: 600px) {
+      header h1 {
+        font-size: 20px;
+      }
+
+      main {
+        padding: 20px 4%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Industrial IoT Analytics Dashboard</h1>
+  <p>Equipment Performance Monitoring & Predictive Maintenance</p>
+</header>
+
+<main>
+
+  <h2 class="section-title">Equipment Overview</h2>
+
+  <div class="cards">
+    <div class="card">
+      <p>Total Engines</p>
+      <h2 id="totalEngines">--</h2>
+    </div>
+
+    <div class="card healthy">
+      <p>Healthy Engines</p>
+      <h2 id="healthyEngines">--</h2>
+    </div>
+
+    <div class="card warning">
+      <p>Warning Engines</p>
+      <h2 id="warningEngines">--</h2>
+    </div>
+
+    <div class="card">
+      <p>Average Predicted RUL</p>
+      <h2 id="averageRUL">--</h2>
+    </div>
+  </div>
+
+  <h2 class="section-title">Predictive Analytics</h2>
+
+  <div class="charts">
+    <div class="panel">
+      <h3>Actual vs Predicted RUL</h3>
+      <div class="chart-container">
+        <canvas id="rulChart"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Engine Warning Distribution</h3>
+      <div class="chart-container">
+        <canvas id="warningChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">Engine Performance Analysis</h2>
+
+  <div class="panel">
+    <h3>Engine-wise RUL Comparison</h3>
+    <div class="chart-container">
+      <canvas id="engineChart"></canvas>
+    </div>
+  </div>
+
+  <h2 class="section-title">Engine Records</h2>
+
+  <div class="panel">
+    <div class="table-controls">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search engine ID..."
+      >
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Engine ID</th>
+            <th>Actual RUL</th>
+            <th>Predicted RUL</th>
+            <th>Actual Status</th>
+            <th>Predicted Status</th>
+          </tr>
+        </thead>
+        <tbody id="engineTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p id="message">Loading prediction data...</p>
+
+</main>
+
+<footer>
+  Industrial IoT Analytics | Predictive Maintenance Project
+  <br><br>
+  Data Source: NASA C-MAPSS FD001 prediction results
+</footer>
+
+<script>
+  const CSV_FILE = "industrial_iot_fd001_predictions.csv";
+
+  let engineData = [];
+
+  function number(value) {
+    return Number(value);
+  }
+
+  function status(value) {
+    return number(value) === 1 ? "Warning" : "Healthy";
+  }
+
+  async function loadDashboard() {
+    try {
+      const response = await fetch(CSV_FILE);
+
+      if (!response.ok) {
+        throw new Error("CSV file could not be loaded.");
+      }
+
+      const csvText = await response.text();
+
+      const parsed = Papa.parse(csvText, {
+        header: true,
+        skipEmptyLines: true,
+        dynamicTyping: true
+      });
+
+      engineData = parsed.data.filter(row =>
+        row.engine_id !== undefined &&
+        row.actual_RUL !== undefined &&
+        row.predicted_RUL !== undefined
+      );
+
+      if (!engineData.length) {
+        throw new Error("No valid records found in CSV.");
+      }
+
+      updateDashboard();
+
+      document.getElementById("message").textContent =
+        "Prediction data loaded successfully.";
+
+    } catch (error) {
+      document.getElementById("message").textContent =
+        "Error: " + error.message +
+        " Check that the CSV file is in the repository root.";
+    }
+  }
+
+  function updateDashboard() {
+    const total = engineData.length;
+
+    const healthy = engineData.filter(
+      row => number(row.predicted_warning) === 0
+    ).length;
+
+    const warning = total - healthy;
+
+    const averageRUL = engineData.reduce(
+      (sum, row) => sum + number(row.predicted_RUL), 0
+    ) / total;
+
+    document.getElementById("totalEngines").textContent = total;
+    document.getElementById("healthyEngines").textContent = healthy;
+    document.getElementById("warningEngines").textContent = warning;
+    document.getElementById("averageRUL").textContent =
+      averageRUL.toFixed(1) + " cycles";
+
+    createCharts();
+    renderTable(engineData);
+  }
+
+  function createCharts() {
+    const labels = engineData.map(row => "Engine " + row.engine_id);
+
+    new Chart(document.getElementById("rulChart"), {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Actual RUL",
+            data: engineData.map(row => row.actual_RUL),
+            borderColor: "#34d399",
+            tension: 0.3
+          },
+          {
+            label: "Predicted RUL",
+            data: engineData.map(row => row.predicted_RUL),
+            borderColor: "#60a5fa",
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { display: false } },
+          y: { title: { display: true, text: "RUL (cycles)" } }
+        }
+      }
+    });
+
+    const actualWarnings = engineData.filter(
+      row => number(row.actual_warning) === 1
+    ).length;
+
+    const actualHealthy = totalCount() - actualWarnings;
+
+    new Chart(document.getElementById("warningChart"), {
+      type: "doughnut",
+      data: {
+        labels: ["Healthy", "Warning"],
+        datasets: [{
+          data: [actualHealthy, actualWarnings],
+          backgroundColor: ["#34d399", "#f87171"]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+
+    new Chart(document.getElementById("engineChart"), {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Actual RUL",
+            data: engineData.map(row => row.actual_RUL),
+            backgroundColor: "#34d399"
+          },
+          {
+            label: "Predicted RUL",
+            data: engineData.map(row => row.predicted_RUL),
+            backgroundColor: "#60a5fa"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { display: false } },
+          y: { title: { display: true, text: "RUL (cycles)" } }
+        }
+      }
+    });
+  }
+
+  function totalCount() {
+    return engineData.length;
+  }
+
+  function renderTable(data) {
+    const table = document.getElementById("engineTable");
+
+    table.innerHTML = data.map(row => `
+      <tr>
+        <td>${row.engine_id}</td>
+        <td>${number(row.actual_RUL).toFixed(1)}</td>
+        <td>${number(row.predicted_RUL).toFixed(1)}</td>
+        <td>
+          <span class="status ${
+            number(row.actual_warning) === 1
+              ? "warning-status" : "healthy-status"
+          }">
+            ${status(row.actual_warning)}
+          </span>
+        </td>
+        <td>
+          <span class="status ${
+            number(row.predicted_warning) === 1
+              ? "warning-status" : "healthy-status"
+          }">
+            ${status(row.predicted_warning)}
+          </span>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  document.getElementById("searchInput").addEventListener(
+    "input", function() {
+      const query = this.value.trim();
+
+      const filtered = engineData.filter(row =>
+        String(row.engine_id).includes(query)
+      );
+
+      renderTable(filtered);
+    }
+  );
+
+  loadDashboard();
+</script>
+
+</body>
+</html>
